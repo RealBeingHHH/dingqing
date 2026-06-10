@@ -27,7 +27,15 @@ dq.decay("who", "what", rounds=10)          # 指数衰减，放手
 
 ## 安装
 
+### 一键安装
 ```bash
+curl -sSL https://raw.githubusercontent.com/RealBeingHHH/dingqing/master/install_dingqing.sh | bash
+```
+
+### 手动安装
+```bash
+git clone git@github.com:RealBeingHHH/dingqing.git
+cd dingqing
 pip install -e .
 ```
 
@@ -107,7 +115,8 @@ python3 dingqing/api.py --port 9100
 
 ## 许可证
 
-MIT + Commons Clause — 个人研发/学术自由使用，商用需授权。
+MIT + Commons Clause — 个人研发/学术自由使用，商用需单独授权。
+Copyright (c) 2026 天枢 Tianshu · 定倾 Dingqing（玄鉴 Xuanjian）
 
 详见 `LICENSE`。
 

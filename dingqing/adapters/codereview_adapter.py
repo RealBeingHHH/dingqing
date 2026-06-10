@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT WITH Commons-Clause
+# Copyright (c) 2026 天枢 Tianshu · 定倾 Dingqing（玄鉴 Xuanjian）
 """
 定倾代码审查适配器 — bug 多的文件被多看几眼
 

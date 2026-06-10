@@ -1,4 +1,6 @@
-"""定倾适配器 — 接入各种系统的即插即用模块。
+# SPDX-License-Identifier: MIT WITH Commons-Clause
+# Copyright (c) 2026 天枢 Tianshu · 定倾 Dingqing（玄鉴 Xuanjian）
+1|"""定倾适配器 — 接入各种系统的即插即用模块。
 
 可用适配器:
     DingqingVoyagerAdapter  — 织星 Pipeline

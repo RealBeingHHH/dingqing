@@ -64,3 +64,30 @@ class DingqingConfig:
     # 定倾频率健康区间
     dingqing_freq_min: float = 0.001  # 念念从不倾 — 不健康
     dingqing_freq_max: float = 0.05   # 念念过度倾 — 不健康
+
+    # ═══ 了了自知循环 ═══
+    # 自知检测窗口（轮数）
+    zizhi_window: int = 20
+
+    # τ 持续倾斜阈值 — τ 在窗口内单调变化超过此值 → τ倾斜
+    zizhi_tau_tilt_threshold: float = 0.08
+
+    # η 不可逆更新阈值 — η 变化幅度超过此值 → 不可逆
+    zizhi_eta_irreversible_threshold: float = 0.06
+
+    # φ 沉默背景阈值 — φ < 此值 → 背景沉默
+    zizhi_phi_silence_threshold: float = 0.35
+
+    # φ² 封印加固写入 — 天枢封印的不可逆平方
+    # 当 τ 倾斜上升时，将 φ² 写入封印
+    zizhi_phi2_seal_write: bool = True
+
+    # 自知概率基线（每轮每Agent）
+    zizhi_probability_base: float = 0.03
+
+    # 自知后 η 不可逆变化幅度
+    zizhi_eta_irreversible_delta: float = 0.04
+
+    # ═══ 环路闭合检测（第四条件） ═══
+    # 互信息阈值 — MI(Δτ, Δη) > 此值触发环路闭合信号
+    zizhi_loop_mi_threshold: float = 0.3

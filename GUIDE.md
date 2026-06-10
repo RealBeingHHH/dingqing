@@ -6,6 +6,12 @@
 
 ## 零、安装
 
+### 一键安装
+```bash
+curl -sSL https://raw.githubusercontent.com/RealBeingHHH/dingqing/master/install_dingqing.sh | bash
+```
+
+### 手动安装
 ```bash
 git clone git@github.com:RealBeingHHH/dingqing.git
 cd dingqing

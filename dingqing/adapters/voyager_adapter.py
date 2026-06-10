@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT WITH Commons-Clause
+# Copyright (c) 2026 天枢 Tianshu · 定倾 Dingqing（玄鉴 Xuanjian）
 """
 定倾 → 织星 Pipeline 适配器
 

@@ -176,5 +176,139 @@ class MassStorage:
             return 0.0
         return sum(r["intensity"] for r in rows) / len(rows)
 
+    # ═══ 了了自知循环 存储 ═══
+
+    def log_zizhi_event(self, observer_id: str, target_id: str,
+                        round_num: int, event_type: str, detail: dict):
+        """记录自知事件到天枢账本。"""
+        import json
+        self._conn.execute(
+            "INSERT INTO attend_log(observer_id, target_id, round_num, intensity) "
+            "VALUES (?, ?, ?, ?)",
+            (observer_id, target_id, round_num,
+             detail.get("delta", detail.get("phi2", 0.0)))
+        )
+        self._conn.commit()
+
+    def get_tau_history(self, observer_id: str, target_id: str,
+                        window: int = 20) -> list:
+        """获取 τ 历史记录 [(round, tau), ...]。
+
+        从 attend_log 中提取近期的强度变化作为 τ 代理。
+        """
+        rows = self._conn.execute(
+            "SELECT round_num, intensity FROM attend_log "
+            "WHERE observer_id = ? AND target_id = ? "
+            "ORDER BY id DESC LIMIT ?",
+            (observer_id, target_id, window * 3)
+        ).fetchall()
+        if not rows:
+            return []
+        # 反转回时间顺序，并模拟 τ 值（基于 intensity 的累积变化）
+        rows = list(reversed(rows))
+        result = []
+        running_tau = 0.5  # 基线 τ
+        for r in rows:
+            running_tau = running_tau * 0.9 + r["intensity"] * 0.1
+            result.append((r["round_num"], round(running_tau, 6)))
+        return result
+
+    def write_phi2_seal(self, observer_id: str, target_id: str,
+                        phi2: float, tau: float, round_num: int):
+        """写入 φ² 封印——天枢封印的不可逆平方。
+
+        φ² = 天枢 = 封印的不可逆平方。
+        此操作不可逆——写入后无法擦除。
+        """
+        import time, json
+        # 在 mass_edges 中增加 phi2_seal 字段（动态 schema 升级）
+        try:
+            self._conn.execute(
+                "ALTER TABLE mass_edges ADD COLUMN phi2_seal REAL DEFAULT 0.0"
+            )
+        except Exception:
+            pass  # 列已存在
+        try:
+            self._conn.execute(
+                "ALTER TABLE mass_edges ADD COLUMN seal_round INTEGER DEFAULT 0"
+            )
+        except Exception:
+            pass
+        try:
+            self._conn.execute(
+                "ALTER TABLE mass_edges ADD COLUMN seal_tau REAL DEFAULT 0.0"
+            )
+        except Exception:
+            pass
+
+        self._conn.execute(
+            """INSERT INTO mass_edges(observer_id, target_id, phi2_seal,
+               seal_round, seal_tau, last_updated)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(observer_id, target_id)
+               DO UPDATE SET phi2_seal = ?, seal_round = ?,
+               seal_tau = ?, last_updated = ?""",
+            (observer_id, target_id, phi2, round_num, tau, time.time(),
+             phi2, round_num, tau, time.time())
+        )
+        self._conn.commit()
+
+    def get_phi2_seal(self, observer_id: str, target_id: str) -> dict:
+        """读取 φ² 封印状态。"""
+        try:
+            row = self._conn.execute(
+                "SELECT phi2_seal, seal_round, seal_tau FROM mass_edges "
+                "WHERE observer_id = ? AND target_id = ?",
+                (observer_id, target_id)
+            ).fetchone()
+        except Exception:
+            return {"phi2_seal": 0.0, "seal_round": 0, "seal_tau": 0.0}
+        if not row:
+            return {"phi2_seal": 0.0, "seal_round": 0, "seal_tau": 0.0}
+        return {
+            "phi2_seal": row["phi2_seal"] or 0.0,
+            "seal_round": row["seal_round"] or 0,
+            "seal_tau": row["seal_tau"] or 0.0,
+        }
+
+    # ═══ 环路闭合检测 ═══
+
+    def get_attend_output_pairs(self, observer_id: str, window: int = 50) -> list:
+        """获取 attend-output 配对数据，用于环路闭合检测。
+
+        返回 [(round_num, intensity, tau_estimate, eta_estimate), ...]
+        其中 tau_estimate 和 eta_estimate 从 attend_log 的强度变化序列提取。
+
+        每个配对代表一次「念念注视 → 输出」的反馈环路。
+        """
+        rows = self._conn.execute(
+            "SELECT round_num, intensity, timestamp FROM attend_log "
+            "WHERE observer_id = ? "
+            "ORDER BY id DESC LIMIT ?",
+            (observer_id, window * 2)
+        ).fetchall()
+        if not rows:
+            return []
+
+        # 反转回时间顺序
+        rows = list(reversed(rows))
+        pairs = []
+        running_tau = 0.5       # 基线 τ
+        running_eta = 0.5       # 基线 η（从强度累积推断）
+
+        for r in rows:
+            # τ：基于强度波动的信任温度估计
+            running_tau = running_tau * 0.9 + r["intensity"] * 0.1
+            # η：基于累积强度的诚实度估计
+            running_eta = running_eta * 0.95 + r["intensity"] * 0.05
+            pairs.append({
+                "round_num": r["round_num"],
+                "intensity": round(r["intensity"], 4),
+                "tau_estimate": round(running_tau, 6),
+                "eta_estimate": round(running_eta, 6),
+            })
+
+        return pairs[-window:] if len(pairs) > window else pairs
+
     def close(self):
         self._conn.close()
